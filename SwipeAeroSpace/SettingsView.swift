@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage("natrual") private var naturalSwipe: Bool = true
     @AppStorage("skip-empty") private var skipEmpty: Bool = false
     @AppStorage("fingers") private var fingers: String = "Three"
+    @AppStorage("vertical") private var verticalSwipe: Bool = false
 
     @State private var numberFormatter: NumberFormatter = {
         var nf = NumberFormatter()
@@ -71,6 +72,12 @@ struct SettingsView: View {
                 Text("Enable to skip empty workspaces").foregroundStyle(
                     .secondary
                 )
+            }.padding(.vertical, 4)
+
+            VStack(alignment: .leading) {
+                Toggle("Vertical Swipe", isOn: $verticalSwipe)
+                Text("Enable to also switch workspaces with vertical swipes")
+                    .foregroundStyle(.secondary)
             }.padding(.vertical, 4)
 
             LaunchAtLogin.Toggle {
