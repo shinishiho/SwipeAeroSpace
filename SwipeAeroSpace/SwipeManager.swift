@@ -332,8 +332,7 @@ class SwipeManager {
     }
 
     private func handleGesture() {
-        let displacement: Float =
-            verticalSwipe && abs(accDisY) > abs(accDisX) ? accDisY : accDisX
+        let displacement: Float = verticalSwipe ? accDisY : accDisX
         // filter
         if abs(displacement) < Float(swipeThreshold) {
             return
@@ -361,8 +360,8 @@ class SwipeManager {
             let (disX, disY) = touchDistance(touch)
             allRight = allRight && disX >= 0
             allLeft = allLeft && disX <= 0
-            allUp = allUp && disY >= 0
-            allDown = allDown && disY <= 0
+            allUp = allUp && disY <= 0
+            allDown = allDown && disY >= 0
             sumDisX += disX
             sumDisY += disY
 
