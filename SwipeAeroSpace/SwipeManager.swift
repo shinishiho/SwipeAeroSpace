@@ -332,16 +332,16 @@ class SwipeManager {
     }
 
     private func handleGesture() {
-        let displacement: Float = verticalSwipe ? accDisY : accDisX
+        let accDis: Float = verticalSwipe ? accDisY : accDisX
         // filter
-        if abs(displacement) < Float(swipeThreshold) {
+        if abs(accDis) < Float(swipeThreshold) {
             return
         }
         let direction: Direction =
             if naturalSwipe {
-                displacement < 0 ? .next : .prev
+                accDis < 0 ? .next : .prev
             } else {
-                displacement < 0 ? .prev : .next
+                accDis < 0 ? .prev : .next
             }
         switch switchWorkspace(direction: direction) {
         case .success: return
@@ -360,10 +360,10 @@ class SwipeManager {
             let (disX, disY) = touchDistance(touch)
             allRight = allRight && disX >= 0
             allLeft = allLeft && disX <= 0
-            allUp = allUp && disY <= 0
-            allDown = allDown && disY >= 0
+            allUp = allUp && disY >= 0
+            allDown = allDown && disY <= 0
             sumDisX += disX
-            sumDisY += disY
+            sumDisY -= disY
 
             if touch.phase == .ended {
                 prevTouchPositions.removeValue(forKey: "\(touch.identity)")
@@ -372,14 +372,16 @@ class SwipeManager {
                     touch.normalizedPosition
             }
         }
+        
+        // All fingers should move in the same direction.
+        if !allRight && !allLeft && !allUp && !allDown {
+            return (0, 0)
+        }
 
-        // Determine dominant direction for this frame and validate consistency.
-        if abs(sumDisX) > abs(sumDisY) {
-            // Horizontal dominant: all fingers must move in the same direction.
-            return (allRight || allLeft ? sumDisX : 0, 0)
+        if abs(sumDisX) <= abs(sumDisY) {
+            return (0, sumDisY)
         } else {
-            // Vertical dominant: all fingers must move in the same direction.
-            return (0, allUp || allDown ? sumDisY : 0)
+            return (sumDisX, 0)
         }
     }
 

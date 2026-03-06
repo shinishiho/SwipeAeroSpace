@@ -76,7 +76,7 @@ struct SettingsView: View {
 
             VStack(alignment: .leading) {
                 Toggle("Vertical Swipe", isOn: $verticalSwipe)
-                Text("Enable to also switch workspaces with vertical swipes")
+                Text("Enable to switch workspaces with vertical swipes instead")
                     .foregroundStyle(.secondary)
             }.padding(.vertical, 4)
 
