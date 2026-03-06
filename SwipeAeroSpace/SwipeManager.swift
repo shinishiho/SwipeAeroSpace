@@ -91,11 +91,13 @@ class SwipeManager {
     @AppStorage("natrual") private var naturalSwipe: Bool = true
     @AppStorage("skip-empty") private var skipEmpty: Bool = false
     @AppStorage("fingers") private var fingers: String = "Three"
+    @AppStorage("vertical") private var verticalSwipe: Bool = false
 
     var socketInfo = SocketInfo()
 
     private var eventTap: CFMachPort? = nil
     private var accDisX: Float = 0
+    private var accDisY: Float = 0
     private var prevTouchPositions: [String: NSPoint] = [:]
     private var state: GestureState = .ended
     private var socket: Socket? = nil
@@ -317,25 +319,29 @@ class SwipeManager {
             state = .began
         }
         if state == .began {
-            accDisX += horizontalSwipeDistance(touches: touches)
+            let (disX, disY) = swipeDistance(touches: touches)
+            accDisX += disX
+            accDisY += disY
         }
     }
 
     private func clearEventState() {
         accDisX = 0
+        accDisY = 0
         prevTouchPositions.removeAll()
     }
 
     private func handleGesture() {
+        let accDis: Float = verticalSwipe ? accDisY : accDisX
         // filter
-        if abs(accDisX) < Float(swipeThreshold) {
+        if abs(accDis) < Float(swipeThreshold) {
             return
         }
         let direction: Direction =
             if naturalSwipe {
-                accDisX < 0 ? .next : .prev
+                accDis < 0 ? .next : .prev
             } else {
-                accDisX < 0 ? .prev : .next
+                accDis < 0 ? .prev : .next
             }
         switch switchWorkspace(direction: direction) {
         case .success: return
@@ -343,17 +349,21 @@ class SwipeManager {
         }
     }
 
-    private func horizontalSwipeDistance(touches: Set<NSTouch>) -> Float {
+    private func swipeDistance(touches: Set<NSTouch>) -> (Float, Float) {
         var allRight = true
         var allLeft = true
+        var allUp = true
+        var allDown = true
         var sumDisX = Float(0)
         var sumDisY = Float(0)
         for touch in touches {
             let (disX, disY) = touchDistance(touch)
             allRight = allRight && disX >= 0
             allLeft = allLeft && disX <= 0
+            allUp = allUp && disY >= 0
+            allDown = allDown && disY <= 0
             sumDisX += disX
-            sumDisY += disY
+            sumDisY -= disY
 
             if touch.phase == .ended {
                 prevTouchPositions.removeValue(forKey: "\(touch.identity)")
@@ -362,17 +372,17 @@ class SwipeManager {
                     touch.normalizedPosition
             }
         }
+        
         // All fingers should move in the same direction.
-        if !allRight && !allLeft {
-            return 0
+        if !allRight && !allLeft && !allUp && !allDown {
+            return (0, 0)
         }
 
-        // Only horizontal swipes are interesting.
         if abs(sumDisX) <= abs(sumDisY) {
-            return 0
+            return (0, sumDisY)
+        } else {
+            return (sumDisX, 0)
         }
-
-        return sumDisX
     }
 
     private func touchDistance(_ touch: NSTouch) -> (Float, Float) {
